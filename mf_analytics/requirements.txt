@@ -1,0 +1,12 @@
+django>=5.0
+djangorestframework
+django-filter
+celery[redis]
+redis
+httpx
+pandas
+numpy
+mysqlclient
+django-celery-beat
+pytest-django
+factory-boy
