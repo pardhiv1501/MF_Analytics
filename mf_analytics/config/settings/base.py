@@ -94,10 +94,22 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
+    "DEFAULT_THROTTLE_CLASSES": [
+        "apps.common.throttling.RedisSlidingWindowThrottle",
+    ],
 }
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://127.0.0.1:6379/2")
 MFAPI_TIMEOUT_SECONDS = float(os.environ.get("MFAPI_TIMEOUT_SECONDS", "30"))
+API_RATE_LIMIT_KEY_PREFIX = os.environ.get("API_RATE_LIMIT_KEY_PREFIX", "api:ratelimit")
+API_RATE_LIMIT_PER_SECOND = int(
+    os.environ.get(
+        "API_RATE_LIMIT_PER_SECOND",
+        os.environ.get("API_RATE_LIMIT_PER_SECOND", "2"),
+    )
+)
+API_RATE_LIMIT_PER_MINUTE = int(os.environ.get("API_RATE_LIMIT_PER_MINUTE", "50"))
+API_RATE_LIMIT_PER_HOUR = int(os.environ.get("API_RATE_LIMIT_PER_HOUR", "300"))
 
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
 CELERY_RESULT_BACKEND = os.environ.get("CELERY_RESULT_BACKEND", "redis://127.0.0.1:6379/1")

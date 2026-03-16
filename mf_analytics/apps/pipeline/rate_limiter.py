@@ -6,9 +6,10 @@ from django.conf import settings
 
 RATE_LIMIT_LUA = """
 local now = tonumber(ARGV[1])
-local max_wait = 0
+local max_wait_seconds = 0
+local window_count = #KEYS - 1
 
-for i = 1, 3 do
+for i = 1, window_count do
   local limit = tonumber(ARGV[2 + (i - 1) * 2])
   local window = tonumber(ARGV[3 + (i - 1) * 2])
   local key = KEYS[i]
@@ -19,17 +20,21 @@ for i = 1, 3 do
     local oldest = redis.call("ZRANGE", key, 0, 0, "WITHSCORES")[2]
     if oldest then
       local wait = (tonumber(oldest) + window) - now
-      if wait > max_wait then
-        max_wait = wait
+      if wait > 0 then
+        local wait_seconds = math.ceil(wait)
+        if wait_seconds > max_wait_seconds then
+          max_wait_seconds = wait_seconds
+        end
       end
     end
   end
 end
 
-if max_wait <= 0 then
-  local seq = redis.call("INCR", KEYS[4])
+if max_wait_seconds <= 0 then
+  local seq_key = KEYS[#KEYS]
+  local seq = redis.call("INCR", seq_key)
   local member = tostring(now) .. ":" .. tostring(seq)
-  for i = 1, 3 do
+  for i = 1, window_count do
     local window = tonumber(ARGV[3 + (i - 1) * 2])
     local key = KEYS[i]
     redis.call("ZADD", key, now, member)
@@ -37,19 +42,15 @@ if max_wait <= 0 then
   end
 end
 
-if max_wait < 0 then
-  max_wait = 0
-end
-
-return max_wait
+return max_wait_seconds
 """
 
 
 class MFAPIRateLimiter:
     LIMITS = [
-        ("per_second", 2, 1),
-        ("per_minute", 50, 60),
-        ("per_hour", 300, 3600),
+        ("per_second", settings.API_RATE_LIMIT_PER_SECOND, 1),
+        ("per_minute", settings.API_RATE_LIMIT_PER_MINUTE, 60),
+        ("per_hour", settings.API_RATE_LIMIT_PER_HOUR, 3600),
     ]
 
     def __init__(

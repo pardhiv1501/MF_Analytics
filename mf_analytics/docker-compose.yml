@@ -78,7 +78,9 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    command: celery -A config beat --loglevel=info
+    command: >
+      sh -c "rm -f /tmp/celerybeat-schedule* &&
+             celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule --pidfile /tmp/celerybeat.pid"
 
 volumes:
   mysql_data:
